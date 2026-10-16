@@ -88,6 +88,11 @@ async function main() {
     process.exit(1);
   }
 
+  // Each test run saves its reports in its own dated folder, so runs can be
+  // compared before and after a change instead of overwriting each other.
+  const reportsDir = path.join(clipsDir, "reports", new Date().toISOString().replace(/:/g, "-").slice(0, 19));
+  if (!dry) console.log(`Reports: ${path.relative(root, reportsDir)}`);
+
   console.log(`Sampling: ${SAMPLE_FPS} fps, max ${MAX_FRAMES} frames${dry ? "" : `, model ${MODEL}`}, ${dry ? "dry run" : `${runs} runs per clip`}\n`);
 
   const results = []; // { file, speed, ok } for clips that have expected verdicts
@@ -102,12 +107,12 @@ async function main() {
     if (dry) continue;
 
     const got = [];
-    await fs.mkdir(path.join(clipsDir, "reports"), { recursive: true });
+    await fs.mkdir(reportsDir, { recursive: true });
     for (let i = 0; i < runs; i++) {
       try {
         const report = await analyzeVideo({ sport, angleSets: [{ angle, frames }] });
         const v = parseVerdicts(report);
-        await fs.writeFile(path.join(clipsDir, "reports", `${file}.run${i + 1}.md`), report);
+        await fs.writeFile(path.join(reportsDir, `${file}.run${i + 1}.md`), report);
         got.push(v);
         console.log(`  run ${i + 1}: ${sport === "hitting" ? "Load" : "Load/Balance"} ${v.first}, ${sport === "hitting" ? "Unload" : "Separation"} ${v.second}`);
       } catch (err) {
